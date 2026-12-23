@@ -229,6 +229,7 @@ Templates for automated transactions.
 | type | string | expense or income |
 | frequency | string | daily, weekly, biweekly, monthly, yearly |
 | next_date | date | Next occurrence |
+| due_day | tinyint | Intended day of month, kept when a short month clamps next_date |
 | end_date | date | When to stop, nullable |
 | end_after_count | integer | Stop after N occurrences, nullable |
 | is_active | boolean | Default true |

@@ -77,8 +77,12 @@ Recurring transactions automate the creation of regular expenses and income. Ins
 | Daily | Every day |
 | Weekly | Same day each week |
 | Biweekly | Every 2 weeks |
-| Monthly | Same day each month |
-| Yearly | Same date each year |
+| Monthly | Same day each month (last day of shorter months) |
+| Yearly | Same date each year (Feb 29 → Feb 28 in non-leap years) |
+
+The intended day is stored in `due_day`, so short months don't shift the schedule: a 31st item goes
+Jan 31 → Feb 28 → Mar 31. For "last day of the month", set the date to a 31st. `due_day` is reset only
+when Next Date or Frequency is edited. Logic lives in `RecurringTransaction::dateAfterNext()`.
 
 ## End Conditions
 

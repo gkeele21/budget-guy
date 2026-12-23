@@ -270,6 +270,12 @@ class RecurringTransactionController extends Controller
             $amount = abs($amount);
         }
 
+        // Keep the intended day unless the schedule itself was edited, so saving a 31st item
+        // while it's showing Feb 28 doesn't turn it into a 28th item
+        $nextDate = Carbon::parse($validated['next_date']);
+        $scheduleChanged = !$nextDate->isSameDay($recurring->next_date)
+            || $validated['frequency'] !== $recurring->frequency;
+
         $recurring->update([
             'account_id' => $validated['account_id'],
             'to_account_id' => $isTransfer ? $validated['to_account_id'] : null,
@@ -279,6 +285,7 @@ class RecurringTransactionController extends Controller
             'type' => $validated['type'],
             'frequency' => $validated['frequency'],
             'next_date' => $validated['next_date'],
+            'due_day' => $scheduleChanged ? $nextDate->day : $recurring->due_day,
             'end_date' => $validated['end_date'] ?? null,
             'is_active' => $validated['is_active'] ?? true,
         ]);
@@ -471,7 +478,7 @@ class RecurringTransactionController extends Controller
             }
         }
 
-        $nextDate = $this->advanceDate($recurring);
+        $nextDate = $recurring->dateAfterNext();
 
         if ($recurring->end_date && $nextDate->gt($recurring->end_date)) {
             $recurring->update(['is_active' => false, 'next_date' => $nextDate]);
@@ -482,23 +489,12 @@ class RecurringTransactionController extends Controller
         return $transaction;
     }
 
-    private function advanceDate(RecurringTransaction $recurring): Carbon
-    {
-        return match ($recurring->frequency) {
-            'daily' => $recurring->next_date->copy()->addDay(),
-            'weekly' => $recurring->next_date->copy()->addWeek(),
-            'biweekly' => $recurring->next_date->copy()->addWeeks(2),
-            'monthly' => $recurring->next_date->copy()->addMonth(),
-            'yearly' => $recurring->next_date->copy()->addYear(),
-        };
-    }
-
     /**
      * The due date after the upcoming one, or null if the upcoming one is the last.
      */
     private function followingDate(RecurringTransaction $recurring): ?Carbon
     {
-        $date = $this->advanceDate($recurring);
+        $date = $recurring->dateAfterNext();
 
         return $recurring->end_date && $date->gt($recurring->end_date) ? null : $date;
     }
