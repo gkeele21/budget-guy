@@ -10,6 +10,7 @@ return [
         ['emoji' => '📦', 'label' => 'General'],
         // Housing & Utilities
         ['emoji' => '🏠', 'label' => 'Mortgage'],
+        ['emoji' => '🏘️', 'label' => 'Property'],
         ['emoji' => '⚡', 'label' => 'Power'],
         ['emoji' => '🔥', 'label' => 'Natural Gas'],
         ['emoji' => '💧', 'label' => 'Water'],
@@ -24,11 +25,17 @@ return [
         ['emoji' => '⛽', 'label' => 'Fuel'],
         ['emoji' => '🔧', 'label' => 'Car Repair'],
         ['emoji' => '🛡️', 'label' => 'Insurance'],
+        ['emoji' => '☂️', 'label' => 'Car/Home Insurance'],
+        ['emoji' => '🚙', 'label' => 'SUV'],
+        ['emoji' => '🔒', 'label' => 'Security'],
         // Personal Care
         ['emoji' => '👕', 'label' => 'Clothing'],
         ['emoji' => '💊', 'label' => 'Medical'],
+        ['emoji' => '🏥', 'label' => 'Hospital'],
+        ['emoji' => '🚑', 'label' => 'Ambulance'],
         ['emoji' => '💪', 'label' => 'Fitness'],
         ['emoji' => '🪒', 'label' => 'Personal Care'],
+        ['emoji' => '💆', 'label' => 'Massage'],
         // Home & Household
         ['emoji' => '🧻', 'label' => 'Household'],
         ['emoji' => '🔨', 'label' => 'Home Improve'],
@@ -57,6 +64,7 @@ return [
         ['emoji' => '👩', 'label' => 'Her Money'],
         // Financial
         ['emoji' => '💳', 'label' => 'Fees'],
+        ['emoji' => '🏦', 'label' => 'Bank Loan'],
         ['emoji' => '📈', 'label' => 'Investing'],
         ['emoji' => '💰', 'label' => 'Savings'],
         ['emoji' => '🆘', 'label' => 'Emergency'],
