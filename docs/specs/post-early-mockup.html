@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Budget Guy: Post Early mockup</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&display=swap');
+*{margin:0;padding:0;box-sizing:border-box}
+:root{--bg:#4a4a4a;--surface:#1f1f1f;--inset:#0f0f0f;--text:#f5f5f5;--muted:#a3a3a3;--subtle:#8a8a8a;--border:#404040;--strong:#525252;--primary:#57d025;--danger:#ef4444;--info:#3b82f6;--warning:#f47612}
+body{font-family:Figtree,system-ui,sans-serif;background:#161616;color:var(--text);padding:32px;line-height:1.45}
+h1{font-size:26px}
+.intro{color:var(--muted);max-width:720px;margin:6px 0 28px}
+h2.sec{font-size:18px;margin:44px 0 4px}
+.flow{display:flex;flex-wrap:wrap;gap:28px}
+.step{width:300px}
+.step h3{font-size:15px;margin-bottom:2px}
+.step>p{font-size:13px;color:var(--muted);min-height:58px;margin-bottom:10px}
+.phone{width:300px;height:570px;background:var(--bg);border:6px solid #000;border-radius:30px;overflow:hidden;position:relative;font-size:13px}
+.hdr{background:var(--surface);border-bottom:1px solid var(--border);padding:14px;display:flex;justify-content:space-between;font-weight:600}
+.hdr .x{color:var(--subtle);font-weight:500}.red{color:var(--danger)}.grn{color:var(--primary)}
+.p{padding:12px}
+.seg{display:flex;background:var(--inset);border-radius:10px;padding:3px;margin-bottom:12px}
+.seg span{flex:1;text-align:center;padding:6px;border-radius:8px;color:var(--subtle)}
+.seg .on{background:var(--surface);color:var(--text);font-weight:600}.seg .exp{background:var(--danger);color:#fff;font-weight:600}
+.lab{color:var(--warning);font-weight:600;font-size:12px;letter-spacing:.04em;margin:4px 2px 6px;text-transform:uppercase}
+.card{background:var(--surface);border-left:4px solid var(--danger);border-radius:12px;padding:11px;margin-bottom:7px;display:flex;justify-content:space-between;align-items:flex-start}
+.card small{color:var(--subtle);display:block}.card b{font-weight:500}.r{text-align:right}
+.tap{outline:2px dashed var(--primary);outline-offset:2px}
+.box{background:var(--surface);border-radius:12px;overflow:hidden;margin-bottom:12px}
+.row{display:flex;justify-content:space-between;padding:12px 14px;border-bottom:1px solid var(--border)}.row:last-child{border:0}
+.row span:first-child{color:var(--subtle)}.row span:last-child{font-weight:500}
+.due{background:var(--surface);border-radius:12px;padding:12px 14px;margin-bottom:12px;display:flex;justify-content:space-between;align-items:center}
+.due small{color:var(--subtle);display:block}
+.btn{display:inline-block;border:2px solid var(--primary);background:var(--primary);color:#fff;border-radius:10px;font-weight:600;padding:7px 12px;text-align:center}
+.btn.o{background:transparent;color:var(--primary)}.btn.g{background:transparent;border-color:var(--strong);color:var(--muted)}
+.dim{position:absolute;inset:0;background:rgba(0,0,0,.6)}
+.sheet{position:absolute;left:0;right:0;bottom:0;background:var(--surface);border-radius:18px 18px 0 0;padding:10px 16px 20px}
+.bar{width:38px;height:4px;border-radius:4px;background:var(--strong);margin:0 auto 12px}
+.sheet h4{text-align:center;font-size:16px;margin-bottom:12px}
+.sheet .box{background:var(--inset)}
+.note{color:var(--muted);font-size:12px;margin-bottom:14px}
+.two{display:flex;gap:10px}.two .btn{flex:1;padding:10px}
+.ok{background:rgba(87,208,37,.15);border:1px solid rgba(87,208,37,.4);color:var(--primary);border-radius:10px;padding:9px 12px;margin-bottom:12px}
+</style>
+</head>
+<body>
+<h1>Post early: pull in a recurring charge before it's due</h1>
+<p class="intro">Example: Verizon is due December 27, but it charged you on the 18th. The dashed green outline marks what you tap. Other charges and amounts are samples.</p>
+
+<div class="flow">
+  <div class="step"><h3>1. Tap the charge</h3><p>Transactions → Recurring. This list looks the same as today.</p>
+    <div class="phone"><div class="hdr"><span></span><span>Transactions</span><span></span></div><div class="p">
+      <div class="seg"><span>All</span><span class="on">Recurring</span></div>
+      <div class="lab">Monthly</div>
+      <div class="card"><div><b>Internet</b> <span style="color:var(--subtle)">(24th)</span><small>Internet</small></div><div class="r red">$70.00<small>Checking</small></div></div>
+      <div class="card tap"><div><b>Verizon</b> <span style="color:var(--subtle)">(27th)</span><small>Split (2)</small></div><div class="r red">$329.50<small>Checking</small></div></div>
+      <div class="card"><div><b>Mortgage</b> <span style="color:var(--subtle)">(1st)</span><small>Mortgage</small></div><div class="r red">$1,500.00<small>Checking</small></div></div>
+    </div></div></div>
+
+  <div class="step"><h3>2. Tap Post early</h3><p>New strip at the top of the edit screen you already get. It only shows when the charge isn't due yet.</p>
+    <div class="phone"><div class="hdr"><span class="x">× Cancel</span><span>Edit Recurring</span><span class="red">Save</span></div><div class="p">
+      <div class="due"><div><b>Due Dec 27</b><small>Already charged?</small></div><span class="btn o tap">Post early</span></div>
+      <div class="seg"><span class="exp">Expense</span><span>Income</span><span>Transfer</span></div>
+      <div class="box"><div class="row"><span>Next Date</span><span>Dec 27, 2026</span></div><div class="row"><span>Account</span><span>Checking</span></div><div class="row"><span>Payee</span><span>Verizon</span></div><div class="row"><span>Amount</span><span class="red">-$329.50</span></div><div class="row"><span>Category</span><span class="grn">Split (2) →</span></div><div class="row"><span>Frequency</span><span>Monthly</span></div><div class="row"><span>End</span><span>Never</span></div></div>
+    </div></div></div>
+
+  <div class="step"><h3>3. Pick the date charged</h3><p>Starts on today. The sheet tells you the next due date before you post.</p>
+    <div class="phone"><div class="hdr"><span class="x">× Cancel</span><span>Edit Recurring</span><span class="red">Save</span></div><div class="dim"></div>
+      <div class="sheet"><div class="bar"></div><h4>Post Verizon early</h4>
+        <div class="box"><div class="row"><span>Date charged</span><span>Dec 18, 2026</span></div><div class="row"><span>Amount</span><span class="red">-$329.50</span></div></div>
+        <p class="note">This covers the Dec 27 bill. The next one will be due <b style="color:var(--text)">Jan 27</b>. You can change the amount on the next screen.</p>
+        <div class="two"><span class="btn g">Cancel</span><span class="btn tap">Post</span></div></div></div></div>
+
+  <div class="step"><h3>4. Adjust it if needed</h3><p>The new transaction opens, already saved. Fix the amount or split, or just leave.</p>
+    <div class="phone"><div class="hdr"><span class="x">× Cancel</span><span>Edit Transaction</span><span class="red">Save</span></div><div class="p">
+      <div class="ok">✓ Posted. Next due Jan 27.</div>
+      <div class="seg"><span class="exp">Expense</span><span>Income</span><span>Transfer</span></div>
+      <div class="box"><div class="row"><span>Date</span><span>Dec 18, 2026</span></div><div class="row"><span>Account</span><span>Checking</span></div><div class="row"><span>Payee</span><span>Verizon ↻</span></div><div class="row tap" style="outline-offset:-3px"><span>Amount</span><span class="red">-$329.50</span></div><div class="row"><span>Category</span><span class="grn">Split (2) →</span></div><div class="row"><span>Cleared</span><span>Not yet</span></div></div>
+    </div></div></div>
+</div>
+
+<h2 class="sec">Alternative: a button on every charge</h2>
+<p class="intro">Skips step 2, but adds a button to every row and is easier to hit by accident. Steps 3 and 4 stay the same.</p>
+<div class="phone" style="height:330px"><div class="hdr"><span></span><span>Transactions</span><span></span></div><div class="p">
+  <div class="seg"><span>All</span><span class="on">Recurring</span></div><div class="lab">Monthly</div>
+  <div class="card"><div><b>Internet</b><small>24th</small></div><div class="r red">$70.00<small>Checking</small></div><span class="btn o" style="font-size:12px;padding:5px 8px">Post early</span></div>
+  <div class="card"><div><b>Verizon</b><small>27th</small></div><div class="r red">$329.50<small>Checking</small></div><span class="btn o tap" style="font-size:12px;padding:5px 8px">Post early</span></div>
+  <div class="card"><div><b>Mortgage</b><small>1st</small></div><div class="r red">$1,500.00<small>Checking</small></div><span class="btn o" style="font-size:12px;padding:5px 8px">Post early</span></div>
+</div></div>
+</body>
+</html>

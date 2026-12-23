@@ -14,7 +14,7 @@ Recurring transactions automate the creation of regular expenses and income. Ins
 ## Code Locations
 
 ### Controllers
-- `app/Http/Controllers/RecurringTransactionController.php` - CRUD, toggle active
+- `app/Http/Controllers/RecurringTransactionController.php` - CRUD, toggle active, post (due), post early
 
 ### Pages
 - `resources/js/Pages/Settings/Recurring/Index.vue` - List recurring transactions
@@ -49,6 +49,15 @@ Recurring transactions automate the creation of regular expenses and income. Ins
 2. Modify any field
 3. Future instances use new values
 4. Past instances unchanged
+
+### Post Early (charged before the due date)
+1. Tap the recurring transaction, then **Post early** (shown only when active and not yet due)
+2. Pick the date charged (defaults to today) and tap Post
+3. The new transaction opens, already saved, so the amount or splits can be adjusted
+- `next_date` advances from the **original due date**, not the charge date, so one early charge doesn't shift the schedule
+- The request includes the due date being covered; if it no longer matches, nothing is posted (prevents double posts)
+- Unsaved edits must be saved first, since posting uses the saved template
+- Mockup: `docs/specs/post-early-mockup.html`
 
 ### Toggle Active/Inactive
 1. Use toggle or menu on recurring transaction

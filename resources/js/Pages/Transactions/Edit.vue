@@ -1,5 +1,5 @@
 <script setup>
-import { Head, useForm, Link, router } from '@inertiajs/vue3';
+import { Head, useForm, Link, router, usePage } from '@inertiajs/vue3';
 import { ref, computed, watch } from 'vue';
 import SegmentedControl from '@/Components/Form/SegmentedControl.vue';
 import TextField from '@/Components/Form/TextField.vue';
@@ -33,6 +33,11 @@ const form = useForm({
 });
 
 const showDeleteConfirm = ref(false);
+
+// Set when arriving from "Post early" on a recurring transaction
+const postedEarly = usePage().props.flash?.posted_early ?? null;
+const formatShortDate = (dateStr) =>
+    new Date(dateStr + 'T00:00:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
 
 // Split transaction state
 const showSplitModal = ref(false);
@@ -150,6 +155,12 @@ const getSaveButtonVariant = () => {
         </div>
 
         <form @submit.prevent="submit" class="flex-1 flex flex-col">
+            <!-- Posted early confirmation -->
+            <div v-if="postedEarly" class="mx-3 mt-3 bg-success/15 border border-success/30 text-success rounded-xl px-4 py-2.5 text-sm font-medium">
+                ✓ Posted.
+                {{ postedEarly.next_due ? `Next due ${formatShortDate(postedEarly.next_due)}.` : 'That was the last one.' }}
+            </div>
+
             <!-- Type Toggle -->
             <div class="mx-3 mt-3">
                 <SegmentedControl

@@ -105,6 +105,7 @@ Route::middleware(['auth'])->group(function () {
     Route::delete('/settings/recurring/{recurring}', [RecurringTransactionController::class, 'destroy'])->name('recurring.destroy');
     Route::post('/settings/recurring/{recurring}/toggle', [RecurringTransactionController::class, 'toggleActive'])->name('recurring.toggle');
     Route::post('/settings/recurring/{recurring}/post', [RecurringTransactionController::class, 'post'])->name('recurring.post');
+    Route::post('/settings/recurring/{recurring}/post-early', [RecurringTransactionController::class, 'postEarly'])->name('recurring.post-early');
     Route::post('/settings/recurring/post-all', [RecurringTransactionController::class, 'postAll'])->name('recurring.post-all');
 
     // Sharing / Multi-User

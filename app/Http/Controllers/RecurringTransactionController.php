@@ -7,7 +7,9 @@ use App\Models\RecurringTransaction;
 use App\Models\SplitTransaction;
 use App\Models\Transaction;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
 
 class RecurringTransactionController extends Controller
@@ -215,6 +217,7 @@ class RecurringTransactionController extends Controller
                 'next_date' => $recurring->next_date->format('Y-m-d'),
                 'end_date' => $recurring->end_date?->format('Y-m-d'),
                 'is_active' => $recurring->is_active,
+                'following_date' => $this->followingDate($recurring)?->format('Y-m-d'),
             ],
             'accounts' => $accounts,
             'categories' => $categories,
@@ -326,6 +329,43 @@ class RecurringTransactionController extends Controller
     }
 
     /**
+     * Post the upcoming occurrence before it's due, dated when it was actually charged.
+     * The schedule still advances from the original due date.
+     */
+    public function postEarly(Request $request, RecurringTransaction $recurring)
+    {
+        $budget = Auth::user()->currentBudget;
+        abort_unless($recurring->budget_id === $budget->id, 403);
+
+        $validated = $request->validate([
+            // Up to tomorrow, since the user's "today" can be ahead of the server's
+            'date' => 'required|date_format:Y-m-d|before_or_equal:tomorrow',
+            'due_date' => 'required|date_format:Y-m-d',
+        ]);
+
+        $transaction = DB::transaction(function () use ($recurring, $validated) {
+            $locked = RecurringTransaction::lockForUpdate()->findOrFail($recurring->id);
+
+            // The due date moves once posted, so a double tap or stale page can't post twice
+            if (!$locked->is_active || $locked->next_date->format('Y-m-d') !== $validated['due_date']) {
+                return null;
+            }
+
+            return $this->createTransactionFromRecurring($locked, Carbon::parse($validated['date']));
+        });
+
+        if (!$transaction) {
+            return back()->withErrors(['date' => 'This one was already posted or changed. Reload and check the next date.']);
+        }
+
+        $recurring->refresh();
+
+        return redirect()->route('transactions.edit', $transaction)->with('posted_early', [
+            'next_due' => $recurring->is_active ? $recurring->next_date->format('Y-m-d') : null,
+        ]);
+    }
+
+    /**
      * Post all due recurring transactions for the current budget.
      */
     public function postAll()
@@ -352,18 +392,19 @@ class RecurringTransactionController extends Controller
 
     /**
      * Create a transaction from a recurring template and advance its next_date.
+     * Dated on the due date unless $date is given. Returns the "from" side for transfers.
      */
-    private function createTransactionFromRecurring(RecurringTransaction $recurring): void
+    private function createTransactionFromRecurring(RecurringTransaction $recurring, ?Carbon $date = null): Transaction
     {
         // Capture date before advancing (Carbon is mutable)
-        $transactionDate = $recurring->next_date->copy();
+        $transactionDate = $date ?? $recurring->next_date->copy();
 
         if ($recurring->type === 'transfer') {
             $absAmount = abs((float) $recurring->amount);
             $fromCleared = $recurring->account->type === 'cash';
             $toCleared = $recurring->toAccount && $recurring->toAccount->type === 'cash';
 
-            $fromTransaction = Transaction::create([
+            $transaction = $fromTransaction = Transaction::create([
                 'budget_id' => $recurring->budget_id,
                 'account_id' => $recurring->account_id,
                 'category_id' => null,
@@ -430,20 +471,36 @@ class RecurringTransactionController extends Controller
             }
         }
 
-        // Calculate next date
-        $nextDate = match ($recurring->frequency) {
-            'daily' => $recurring->next_date->copy()->addDay(),
-            'weekly' => $recurring->next_date->copy()->addWeek(),
-            'biweekly' => $recurring->next_date->copy()->addWeeks(2),
-            'monthly' => $recurring->next_date->copy()->addMonth(),
-            'yearly' => $recurring->next_date->copy()->addYear(),
-        };
+        $nextDate = $this->advanceDate($recurring);
 
         if ($recurring->end_date && $nextDate->gt($recurring->end_date)) {
             $recurring->update(['is_active' => false, 'next_date' => $nextDate]);
         } else {
             $recurring->update(['next_date' => $nextDate]);
         }
+
+        return $transaction;
+    }
+
+    private function advanceDate(RecurringTransaction $recurring): Carbon
+    {
+        return match ($recurring->frequency) {
+            'daily' => $recurring->next_date->copy()->addDay(),
+            'weekly' => $recurring->next_date->copy()->addWeek(),
+            'biweekly' => $recurring->next_date->copy()->addWeeks(2),
+            'monthly' => $recurring->next_date->copy()->addMonth(),
+            'yearly' => $recurring->next_date->copy()->addYear(),
+        };
+    }
+
+    /**
+     * The due date after the upcoming one, or null if the upcoming one is the last.
+     */
+    private function followingDate(RecurringTransaction $recurring): ?Carbon
+    {
+        $date = $this->advanceDate($recurring);
+
+        return $recurring->end_date && $date->gt($recurring->end_date) ? null : $date;
     }
 
     /**

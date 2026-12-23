@@ -7,6 +7,7 @@ import AmountField from '@/Components/Form/AmountField.vue';
 import PickerField from '@/Components/Form/PickerField.vue';
 import DateField from '@/Components/Form/DateField.vue';
 import Button from '@/Components/Base/Button.vue';
+import BottomSheet from '@/Components/Base/BottomSheet.vue';
 import SplitModal from '@/Components/Domain/SplitModal.vue';
 
 const props = defineProps({
@@ -79,6 +80,36 @@ const submit = () => {
 const deleteRecurring = () => {
     router.delete(route('recurring.destroy', props.recurring.id));
 };
+
+// Post early: record the upcoming occurrence before its due date
+const today = (() => {
+    const d = new Date();
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+})();
+const canPostEarly = computed(() => props.recurring.is_active && props.recurring.next_date > today);
+const showPostEarly = ref(false);
+const postEarlyForm = useForm({ date: today, due_date: props.recurring.next_date });
+
+const openPostEarly = () => {
+    postEarlyForm.clearErrors();
+    postEarlyForm.date = today;
+    postEarlyForm.due_date = props.recurring.next_date;
+    showPostEarly.value = true;
+};
+
+const postEarly = () => {
+    postEarlyForm.post(route('recurring.post-early', props.recurring.id));
+};
+
+const formatShortDate = (dateStr) =>
+    new Date(dateStr + 'T00:00:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+
+const savedAmount = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' })
+    .format(props.recurring.amount);
+
+const postEarlyName = computed(() => props.recurring.type === 'transfer'
+    ? 'transfer'
+    : (props.recurring.payee_name || 'transaction'));
 
 const typeOptions = [
     { value: 'expense', label: 'Expense', color: 'expense' },
@@ -178,6 +209,17 @@ const handleSplitClose = () => {
         </div>
 
         <form @submit.prevent="submit" class="flex-1 flex flex-col">
+            <!-- Post early (only while the next one isn't due yet) -->
+            <div v-if="canPostEarly" class="mx-3 mt-3 bg-surface rounded-xl px-4 py-3 flex items-center justify-between gap-3">
+                <div class="min-w-0">
+                    <div class="text-sm font-medium text-body">Due {{ formatShortDate(recurring.next_date) }}</div>
+                    <div class="text-xs text-subtle">{{ form.isDirty ? 'Save your changes first' : 'Already charged?' }}</div>
+                </div>
+                <Button variant="outline" size="sm" class="flex-shrink-0" :disabled="form.isDirty" @click="openPostEarly">
+                    Post early
+                </Button>
+            </div>
+
             <!-- Type Toggle -->
             <div class="mx-3 mt-3">
                 <SegmentedControl
@@ -320,6 +362,36 @@ const handleSplitClose = () => {
             @save="handleSplitSave"
             @close="handleSplitClose"
         />
+
+        <!-- Post Early Sheet -->
+        <BottomSheet :show="showPostEarly" :title="`Post ${postEarlyName} early`" @close="showPostEarly = false">
+            <div class="p-4 space-y-3">
+                <div class="bg-surface-inset rounded-xl overflow-hidden">
+                    <DateField v-model="postEarlyForm.date" label="Date charged" :error="postEarlyForm.errors.date" />
+                    <div class="flex items-center justify-between px-4 py-3.5">
+                        <span class="text-sm text-subtle">Amount</span>
+                        <span
+                            class="text-base font-medium"
+                            :class="recurring.type === 'expense' ? 'text-danger' : recurring.type === 'income' ? 'text-success' : 'text-info'"
+                        >{{ savedAmount }}</span>
+                    </div>
+                </div>
+                <p class="text-sm text-muted">
+                    This covers the one due {{ formatShortDate(recurring.next_date) }}.
+                    <template v-if="recurring.following_date">
+                        The next one will be due <strong class="text-body">{{ formatShortDate(recurring.following_date) }}</strong>.
+                    </template>
+                    <template v-else>It's the last one, so nothing else is scheduled.</template>
+                    You can change the amount on the next screen.
+                </p>
+            </div>
+            <template #footer>
+                <div class="flex gap-3">
+                    <Button variant="secondary" class="flex-1" @click="showPostEarly = false">Cancel</Button>
+                    <Button class="flex-1" :loading="postEarlyForm.processing" @click="postEarly">Post</Button>
+                </div>
+            </template>
+        </BottomSheet>
 
         <!-- Delete Confirmation Modal -->
         <Teleport to="body">
