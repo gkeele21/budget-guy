@@ -3,6 +3,7 @@ import { ref, computed, watch, onMounted, onUnmounted } from 'vue';
 import { useSpeechRecognition } from '@/Composables/useSpeechRecognition.js';
 import Button from '@/Components/Base/Button.vue';
 import TransactionCard from '@/Components/Domain/TransactionCard.vue';
+import SplitModal from '@/Components/Domain/SplitModal.vue';
 import DateField from '@/Components/Form/DateField.vue';
 import PickerField from '@/Components/Form/PickerField.vue';
 import AutocompleteField from '@/Components/Form/AutocompleteField.vue';
@@ -73,7 +74,7 @@ const clarificationAnswers = ref([]);
 // Edit state
 const editingItemId = ref(null);
 const editDraft = ref(null);
-const splitTotalMismatch = ref(false);
+const showSplitModal = ref(false);
 
 // Flat category list with group names
 const flatCategories = computed(() =>
@@ -89,9 +90,39 @@ const splitTotal = computed(() => {
 });
 
 const splitValid = computed(() => {
-    if (!editDraft.value?.splits) return true;
-    return Math.abs(splitTotal.value - (parseFloat(editDraft.value.amount) || 0)) <= 0.01;
+    if (!editDraft.value?.splits || editDraft.value.type === 'transfer') return true;
+    return Math.abs(splitTotal.value - Math.abs(parseFloat(editDraft.value.amount) || 0)) < 0.01;
 });
+
+// Review items hold positive amounts (type carries the sign), but SplitModal works
+// with signed amounts, so convert on the way in and back out.
+const splitInitialItems = computed(() => {
+    const draft = editDraft.value;
+    if (!draft) return [];
+    const sign = draft.type === 'expense' ? -1 : 1;
+    const toItem = (categoryId, amount) => ({
+        category_id: categoryId,
+        amount: (sign * Math.abs(parseFloat(amount) || 0)).toFixed(2),
+        type: draft.type,
+    });
+    if (draft.splits) return draft.splits.map(s => toItem(s.category_id, s.amount));
+    if (draft.category_id && parseFloat(draft.amount)) return [toItem(draft.category_id, draft.amount)];
+    return [];
+});
+
+function handleSplitSave(validSplits) {
+    if (validSplits.length > 1) {
+        editDraft.value.splits = validSplits.map(s => ({
+            category_id: s.category_id || null,
+            amount: Math.abs(parseFloat(s.amount)),
+        }));
+        editDraft.value.category_id = null;
+    } else {
+        editDraft.value.splits = null;
+        editDraft.value.category_id = validSplits[0]?.category_id || null;
+    }
+    showSplitModal.value = false;
+}
 
 // Cleared helpers
 const clearedCount = computed(() => reviewItems.value.filter(i => i.data.cleared).length);
@@ -121,7 +152,6 @@ function markAllCleared() {
 function openEdit(itemId) {
     const item = reviewItems.value.find(i => i.id === itemId);
     if (!item) return;
-    splitTotalMismatch.value = false;
     editingItemId.value = itemId;
     editDraft.value = JSON.parse(JSON.stringify({
         payee_name: item.data.payee_name,
@@ -139,7 +169,7 @@ function openEdit(itemId) {
 function closeEdit() {
     editingItemId.value = null;
     editDraft.value = null;
-    splitTotalMismatch.value = false;
+    showSplitModal.value = false;
 }
 
 const editTypeOptions = [
@@ -163,21 +193,21 @@ watch(() => editDraft.value?.type, (newType, oldType) => {
 
 function commitEdit() {
     if (!editDraft.value || !editingItemId.value) return;
-    if (editDraft.value.splits && !splitValid.value) {
-        splitTotalMismatch.value = true;
-        return;
-    }
+    if (!splitValid.value) return;
     const idx = reviewItems.value.findIndex(i => i.id === editingItemId.value);
     if (idx === -1) return;
 
     const item = reviewItems.value[idx];
     const draft = editDraft.value;
+    const amount = Math.abs(parseFloat(draft.amount)); // positive; type carries the sign
+    const splits = draft.type === 'transfer' ? null : draft.splits;
 
     const newData = {
         ...item.data,
         payee_name: draft.payee_name || null,
-        category_id: draft.category_id ? parseInt(draft.category_id) : null,
-        amount: parseFloat(draft.amount),
+        category_id: !splits && draft.category_id ? parseInt(draft.category_id) : null,
+        amount,
+        splits,
         date: draft.date,
         account_id: parseInt(draft.account_id),
         cleared: draft.cleared,
@@ -188,23 +218,14 @@ function commitEdit() {
     const account = props.accounts.find(a => a.id === parseInt(draft.account_id));
     const newDisplay = { ...item.display };
     newDisplay.payee_name = draft.payee_name || null;
-    newDisplay.amount = parseFloat(draft.amount);
+    newDisplay.amount = amount;
     newDisplay.date = draft.date;
     newDisplay.type = draft.type;
     if (account) newDisplay.account_name = account.name;
 
-    if (draft.splits) {
-        newData.splits = draft.splits.map(s => ({
-            category_id: s.category_id ? parseInt(s.category_id) : null,
-            amount: parseFloat(s.amount),
-        }));
-        newDisplay.splits = newData.splits.map(s => ({
-            category: flatCategories.value.find(c => c.id === s.category_id)?.name ?? null,
-            amount: s.amount,
-        }));
-    } else {
-        newDisplay.category_name = flatCategories.value.find(c => c.id === parseInt(draft.category_id))?.name ?? null;
-    }
+    const categoryName = (id) => flatCategories.value.find(c => c.id === parseInt(id))?.name ?? null;
+    newDisplay.splits = splits?.map(s => ({ category: categoryName(s.category_id), amount: s.amount })) ?? null;
+    newDisplay.category_name = categoryName(newData.category_id);
 
     reviewItems.value[idx] = { ...item, data: newData, display: newDisplay };
     closeEdit();
@@ -228,6 +249,7 @@ watch(() => props.show, (isOpen) => {
         clarificationAnswers.value = [];
         editingItemId.value = null;
         editDraft.value = null;
+        showSplitModal.value = false;
         reset();
     }
 });
@@ -235,6 +257,7 @@ watch(() => props.show, (isOpen) => {
 // Handle escape key — don't close if user has accumulated data
 const closeOnEscape = (e) => {
     if (e.key === 'Escape' && props.show) {
+        if (showSplitModal.value) return; // the split modal handles its own Escape
         if (editingItemId.value) {
             closeEdit();
             return;
@@ -252,8 +275,9 @@ const closeOnEscape = (e) => {
     }
 };
 
-onMounted(() => document.addEventListener('keydown', closeOnEscape));
-onUnmounted(() => document.removeEventListener('keydown', closeOnEscape));
+// Capture phase so this runs before the split modal's own listener closes it
+onMounted(() => document.addEventListener('keydown', closeOnEscape, true));
+onUnmounted(() => document.removeEventListener('keydown', closeOnEscape, true));
 
 // When speech ends, send to backend
 onEnd(async (finalTranscript) => {
@@ -785,7 +809,7 @@ const groupedReviewItems = computed(() => {
                                 <span class="font-semibold text-body text-sm">Edit Transaction</span>
                                 <button
                                     @click="commitEdit"
-                                    :disabled="editDraft.splits !== null && !splitValid"
+                                    :disabled="!splitValid"
                                     class="text-primary font-semibold text-sm py-1 px-1 disabled:opacity-40"
                                 >Done</button>
                             </div>
@@ -842,37 +866,21 @@ const groupedReviewItems = computed(() => {
                                         :transaction-type="editDraft.type || 'expense'"
                                     />
 
-                                    <!-- Splits editor: one category + one amount row per split -->
-                                    <template v-if="editDraft.splits">
-                                        <template v-for="(split, si) in editDraft.splits" :key="si">
-                                            <PickerField
-                                                v-model="editDraft.splits[si].category_id"
-                                                :label="`Split ${si + 1}`"
-                                                :options="categories"
-                                                placeholder="Unassigned"
-                                                grouped
-                                                group-items-key="categories"
-                                                searchable
-                                                :null-option="{ label: 'Unassigned' }"
-                                            />
-                                            <AmountField
-                                                v-model="editDraft.splits[si].amount"
-                                                label="Amount"
-                                                :transaction-type="editDraft.type || 'expense'"
-                                            />
-                                        </template>
-                                        <!-- Split total row -->
-                                        <div
-                                            class="flex items-center justify-between px-4 py-3.5"
-                                            :class="splitValid ? 'bg-success/5' : 'bg-danger/5'"
-                                        >
-                                            <span class="text-sm text-subtle">Total</span>
-                                            <span class="text-sm font-mono font-semibold" :class="splitValid ? 'text-success' : 'text-danger'">
-                                                ${{ splitTotal.toFixed(2) }}
-                                                <span v-if="splitValid"> ✓</span>
-                                                <span v-else> ≠ ${{ parseFloat(editDraft.amount).toFixed(2) }}</span>
-                                            </span>
+                                    <!-- Split display -->
+                                    <template v-if="editDraft.splits && editDraft.type !== 'transfer'">
+                                        <div class="flex items-center justify-between px-4 py-3.5">
+                                            <span class="text-sm text-subtle">Category</span>
+                                            <button
+                                                type="button"
+                                                @click="showSplitModal = true"
+                                                class="text-sm font-medium text-primary"
+                                            >
+                                                Split ({{ editDraft.splits.length }}) →
+                                            </button>
                                         </div>
+                                        <p v-if="!splitValid" class="px-4 pb-3 text-xs text-danger text-right">
+                                            Splits add up to ${{ splitTotal.toFixed(2) }}, not ${{ Math.abs(parseFloat(editDraft.amount) || 0).toFixed(2) }}
+                                        </p>
                                     </template>
 
                                     <!-- Single category (not for transfers) -->
@@ -885,7 +893,9 @@ const groupedReviewItems = computed(() => {
                                         grouped
                                         group-items-key="categories"
                                         searchable
+                                        :action-option="{ label: 'Split Transaction...' }"
                                         :null-option="{ label: 'Unassigned' }"
+                                        @action="showSplitModal = true"
                                         :border-bottom="false"
                                     />
                                 </div>
@@ -909,6 +919,18 @@ const groupedReviewItems = computed(() => {
             </div>
         </Transition>
     </Teleport>
+
+    <!-- Split modal, shared with the Create/Edit forms. After the overlay so it stacks on top. -->
+    <SplitModal
+        :show="showSplitModal"
+        :categories="categories"
+        :total-amount="editDraft?.amount ?? 0"
+        :default-type="editDraft?.type ?? 'expense'"
+        :initial-items="splitInitialItems"
+        :allow-mixed="false"
+        @save="handleSplitSave"
+        @close="showSplitModal = false"
+    />
 </template>
 
 <style scoped>

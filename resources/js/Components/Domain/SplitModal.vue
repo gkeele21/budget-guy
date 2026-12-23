@@ -12,6 +12,7 @@ const props = defineProps({
     totalAmount: { type: [String, Number], default: 0 },
     defaultType: { type: String, default: 'expense' }, // expense or income
     initialItems: { type: Array, default: () => [] },
+    allowMixed: { type: Boolean, default: true }, // offer the "Mix income & expenses" toggle
 });
 
 const emit = defineEmits(['close', 'save']);
@@ -221,7 +222,7 @@ const handleCancel = () => {
     <Modal :show="show" title="Split Transaction" @close="$emit('close')">
         <div class="px-4 pb-2 flex items-center justify-between">
             <span class="text-sm text-subtle">Total: {{ formatCurrency(absTotal) }}</span>
-            <label class="flex items-center gap-1.5 text-xs text-subtle cursor-pointer">
+            <label v-if="allowMixed" class="flex items-center gap-1.5 text-xs text-subtle cursor-pointer">
                 <input type="checkbox" v-model="mixedMode" class="rounded border-border text-primary focus-glow-sm" />
                 Mix income &amp; expenses
             </label>

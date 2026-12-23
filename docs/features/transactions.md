@@ -177,7 +177,9 @@ Budget Guy supports voice-powered transaction creation. Users speak naturally (e
 4. Transcript is sent to the backend with `preview: true` — Claude API parses it but nothing is created yet
 5. Parsed transactions appear in a **review list** where the user can inspect them
 6. User can tap **"Add More"** to record additional batches, which append to the review list
-7. User can remove individual items from the review list with the X button
+7. User can remove individual items from the review list with the X button, or tap one to edit it
+   - The category picker offers "Split Transaction...", using the same `SplitModal.vue` as the Create/Edit forms
+   - "Mix income & expenses" is hidden here (`allow-mixed="false"`): voice amounts are stored positive with the sign taken from the transaction type, so batch-create can't represent mixed splits
 8. When satisfied, user taps **"Create All (N)"** to create everything in one batch
 9. All transactions share a single `voice_batch_id` for undo
 
